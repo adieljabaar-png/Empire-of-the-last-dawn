@@ -9,7 +9,7 @@ IMPORTANT FOR IPHONE / IPAD
 The iOS Files preview is not a reliable way to run a web game. Do not open index.html inside the ZIP preview. Extract the archive and host the folder on HTTPS, then open its website in Safari.
 
 BATTLEFIELD
-The 3D battlefield loads Three.js from a CDN and requires an internet connection. The main kingdom screen does not need the 3D engine to render. If the battle scene cannot load, check the internet connection and reload the website.
+The 3D battlefield loads Three.js from jsDelivr, with an unpkg fallback, and requires an internet connection. A staged loading bar now reports engine connection, graphics startup, army construction and rendering. If 3D startup fails or takes too long, the battle screen offers a playable tactical fallback instead of remaining stuck.
 
 FEATURES
 - Kingdom management, upgrades, recruitment and campaign progression.
