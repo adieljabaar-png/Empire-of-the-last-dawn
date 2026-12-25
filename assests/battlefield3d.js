@@ -2,20 +2,24 @@
 export async function mountBattlefield(host, opts={}) {
   const report=(percent,label)=>{try{opts.onProgress?.(percent,label)}catch(_){}};
   let THREE;
-  report(8,'Connecting to the 3D engine…');
+  report(8,'Checking device graphics…');
+  const nativeFallback=async()=>{report(28,'Starting built-in WebGL 3D renderer…');const {mountNativeBattlefield}=await import('./battlefield-native.js');return mountNativeBattlefield(host,opts)};
+  // iPhone/iPad use the bundled renderer first: no remote module download, lower GPU load.
+  const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+  if(appleMobile)return nativeFallback();
   const sources=[
     'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',
     'https://unpkg.com/three@0.170.0/build/three.module.js'
   ];
   let importError;
-  for(const url of sources){try{THREE=await import(url);break}catch(err){importError=err}}
-  if(!THREE)throw new Error('The 3D engine could not be downloaded. Check the connection and reload the battle. '+(importError?.message||''));
+  for(const url of sources){try{THREE=await Promise.race([import(url),new Promise((_,reject)=>setTimeout(()=>reject(new Error('3D library download timed out')),7000))]);break}catch(err){importError=err}}
+  if(!THREE){report(18,'Using built-in 3D graphics…');return nativeFallback();}
   if(!host.isConnected||(opts.shouldContinue&&!opts.shouldContinue()))return null;
   report(24,'Preparing the battlefield…');
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x9b7660);scene.fog=new THREE.FogExp2(0x85766a,.0095);
   const camera=new THREE.PerspectiveCamera(46,host.clientWidth/Math.max(1,host.clientHeight),.1,500);camera.position.set(0,27,57);
   report(32,'Starting 3D graphics…');
-  const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.15));renderer.setSize(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;host.appendChild(renderer.domElement);
+  let renderer;try{renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false,precision:'mediump'});}catch(err){console.warn('Three.js WebGL initialisation failed; switching to built-in renderer.',err);return nativeFallback()}renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1));renderer.setSize(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight));renderer.shadowMap.enabled=false;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;host.appendChild(renderer.domElement);
   report(43,'Building the armies and fortifications…');
   scene.add(new THREE.HemisphereLight(0xdde9f5,0x403027,2.15));const sun=new THREE.DirectionalLight(0xffd39a,3.25);sun.position.set(-32,58,28);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-70;sun.shadow.camera.right=70;sun.shadow.camera.top=70;sun.shadow.camera.bottom=-70;scene.add(sun);
   const mat=(c,r=.78,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
@@ -83,6 +87,8 @@ export async function mountBattlefield(host, opts={}) {
     for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt*.72;p.mesh.position.addScaledVector(p.v,dt);p.v.y-=dt*2.2;p.mesh.scale.setScalar(Math.max(.01,p.life));p.mesh.material.opacity=Math.max(0,p.life);if(p.life<=0){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();particles.splice(i,1)}}
     for(let i=fireballs.length-1;i>=0;i--){const f=fireballs[i];f.t+=dt;const t=Math.min(1,f.t/2.25);f.ball.position.set(-8+8*t,17-12*t+Math.sin(t*Math.PI)*10,-38-7*t);if(t>=1){burst(f.ball.position.clone(),0xffa13a,55,1.8);scene.remove(f.ball);fireballs.splice(i,1)}}
   }
-  const radius=cinematic?59:63,cx=Math.sin(orbit+elapsed*.018)*radius,cz=Math.cos(orbit+elapsed*.018)*radius;camera.position.lerp(new THREE.Vector3(cx,24+tilt*13,cz+(cinematic?3:0)),.026);camera.lookAt(cinematic?Math.sin(elapsed*.13)*4:0,2,-8);renderer.render(scene,camera)}animate();report(100,'Battlefield ready');
+  const radius=cinematic?59:63,cx=Math.sin(orbit+elapsed*.018)*radius,cz=Math.cos(orbit+elapsed*.018)*radius;camera.position.lerp(new THREE.Vector3(cx,24+tilt*13,cz+(cinematic?3:0)),.026);camera.lookAt(cinematic?Math.sin(elapsed*.13)*4:0,2,-8);renderer.render(scene,camera)}
+  try{renderer.render(scene,camera)}catch(err){console.warn('Initial 3D frame failed; switching renderer.',err);renderer.dispose();renderer.domElement.remove();return nativeFallback()}
+  animate();report(100,'3D battlefield rendered');
   return {play(){cinematic=true;elapsed=0;fired=false;impactDone=false;},pause(){paused=!paused;return paused},dispose(){disposed=true;cancelAnimationFrame(raf);ro.disconnect();renderer.domElement.removeEventListener('pointerdown',pointerDown);window.removeEventListener('pointermove',pointerMove);window.removeEventListener('pointerup',pointerUp);renderer.dispose();scene.traverse(o=>{o.geometry?.dispose?.();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});host.innerHTML=''}};
 }
