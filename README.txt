@@ -1,7 +1,20 @@
 EMPIRE OF THE LAST DAWN
 
-Open index.html in a modern browser. The game is a responsive browser strategy prototype.
-The 3D battlefield uses Three.js from a CDN and therefore requires an internet connection.
-Campaign progress is stored locally in the browser. Premium payments and live online multiplayer are not enabled.
+QUICK START
+1. Extract the ZIP archive.
+2. Keep index.html and the assets folder together.
+3. Upload the extracted folder to a static web host (for example, Vercel) and open the resulting HTTPS website.
 
-Battlefield update: articulated low-poly infantry with armor, helmets, shields and swords; cavalry with animated horses and riders; archery volleys; siege engines; masonry impact and collapse; smoke, fire and particle effects; orbitable cinematic camera.
+IMPORTANT FOR IPHONE / IPAD
+The iOS Files preview is not a reliable way to run a web game. Do not open index.html inside the ZIP preview. Extract the archive and host the folder on HTTPS, then open its website in Safari.
+
+BATTLEFIELD
+The 3D battlefield loads Three.js from a CDN and requires an internet connection. The main kingdom screen does not need the 3D engine to render. If the battle scene cannot load, check the internet connection and reload the website.
+
+FEATURES
+- Kingdom management, upgrades, recruitment and campaign progression.
+- Procedural 3D battlefield with articulated infantry, cavalry, archers, siege engines, combat effects and orbitable camera.
+- Local campaign save in the browser.
+
+NOT YET ENABLED
+Premium payments and live cross-device multiplayer are demonstration interfaces only. They require production payment and multiplayer services.
