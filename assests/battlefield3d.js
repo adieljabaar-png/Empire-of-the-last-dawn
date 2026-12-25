@@ -1,12 +1,22 @@
 /* Empire of the Last Dawn — articulated low-poly 3D battle simulation */
 export async function mountBattlefield(host, opts={}) {
+  const report=(percent,label)=>{try{opts.onProgress?.(percent,label)}catch(_){}};
   let THREE;
-  try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'); }
-  catch (err) { host.innerHTML='<div class="battle-fallback"><b>THE BATTLEFIELD COULD NOT BE LOADED</b><p>This 3D scene needs an internet connection. Reopen the battle while online.</p></div>'; throw err; }
-  if(!host.isConnected)return()=>{};
+  report(8,'Connecting to the 3D engine…');
+  const sources=[
+    'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',
+    'https://unpkg.com/three@0.170.0/build/three.module.js'
+  ];
+  let importError;
+  for(const url of sources){try{THREE=await import(url);break}catch(err){importError=err}}
+  if(!THREE)throw new Error('The 3D engine could not be downloaded. Check the connection and reload the battle. '+(importError?.message||''));
+  if(!host.isConnected||(opts.shouldContinue&&!opts.shouldContinue()))return null;
+  report(24,'Preparing the battlefield…');
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x9b7660);scene.fog=new THREE.FogExp2(0x85766a,.0095);
   const camera=new THREE.PerspectiveCamera(46,host.clientWidth/Math.max(1,host.clientHeight),.1,500);camera.position.set(0,27,57);
-  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(host.clientWidth,host.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;host.appendChild(renderer.domElement);
+  report(32,'Starting 3D graphics…');
+  const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.15));renderer.setSize(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;host.appendChild(renderer.domElement);
+  report(43,'Building the armies and fortifications…');
   scene.add(new THREE.HemisphereLight(0xdde9f5,0x403027,2.15));const sun=new THREE.DirectionalLight(0xffd39a,3.25);sun.position.set(-32,58,28);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-70;sun.shadow.camera.right=70;sun.shadow.camera.top=70;sun.shadow.camera.bottom=-70;scene.add(sun);
   const mat=(c,r=.78,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
   const mats={stone:mat(0x887965),dark:mat(0x403b35),gold:mat(0xc09a56,.4,.62),steel:mat(0xaeb9c0,.3,.8),blue:mat(0x315c83,.64,.12),blue2:mat(0x203d5c),red:mat(0x87342b,.64,.12),red2:mat(0x4f211e),leather:mat(0x543727),skin:mat(0xb98e6b),wood:mat(0x67452d),black:mat(0x201d1a),fire: new THREE.MeshBasicMaterial({color:0xff7827})};
@@ -47,11 +57,11 @@ export async function mountBattlefield(host, opts={}) {
   }
   const units=[];
   function addArmy(count,side){for(let i=0;i<count;i++){const row=Math.floor(i/10),col=i%10,kind=i%5===0?'archer':'infantry',g=makeSoldier(side,kind);g.position.set((col-4.5)*1.65+(Math.random()-.5)*.22,0,(side==='blue'?24:-22)+(side==='blue'?row:-row)*1.8);g.rotation.y=side==='blue'?0:Math.PI;scene.add(g);units.push({g,side,row,col,baseZ:g.position.z,phase:g.userData.phase,alive:true,kind,fallen:false})}}
-  addArmy(60,'blue');addArmy(58,'red');
+  addArmy(60,'blue');addArmy(58,'red');report(67,'Forming the opposing armies…');
   // Cavalry with shaped horse bodies, necks, heads, manes, tails and four articulated legs.
   const horses=[];function makeHorse(side,i){const h=new THREE.Group(),coat=mat(side==='blue'?0x49352a:0x302522),mane=mat(0x211b18);const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,.95,4,8),coat);body.rotation.z=Math.PI/2;body.position.y=1.25;body.castShadow=true;h.add(body);const neck=new THREE.Mesh(new THREE.CylinderGeometry(.25,.38,.95,8),coat);neck.position.set(.65,1.75,0);neck.rotation.z=-.45;h.add(neck);const head=new THREE.Mesh(new THREE.BoxGeometry(.6,.38,.38),coat);head.position.set(.96,2.12,0);h.add(head);const muzzle=new THREE.Mesh(new THREE.BoxGeometry(.22,.2,.3),mats.black);muzzle.position.set(1.22,2.02,0);h.add(muzzle);const maneMesh=new THREE.Mesh(new THREE.ConeGeometry(.25,.8,7),mane);maneMesh.position.set(.56,2.2,0);maneMesh.rotation.z=-.5;h.add(maneMesh);const tail=new THREE.Mesh(new THREE.ConeGeometry(.18,.9,7),mane);tail.position.set(-.8,1.5,0);tail.rotation.z=.8;h.add(tail);const legs=[];for(const x of [-.58,.55])for(const z of [-.25,.25]){const p=new THREE.Group();p.position.set(x,.95,z);const upper=new THREE.Mesh(new THREE.CylinderGeometry(.13,.11,.62,7),coat);upper.position.y=-.3;p.add(upper);const hoof=new THREE.Mesh(box(.22,.16,.24),mats.black);hoof.position.y=-.63;p.add(hoof);h.add(p);legs.push(p)}
     const rider=makeSoldier(side,'cavalry');rider.scale.set(.72,.78,.72);rider.position.set(-.05,1.8,0);rider.userData.shield.visible=false;h.add(rider);h.position.set((side==='blue'?-1:1)*30+(i%5)*1.7,0,side==='blue'?18+i%2*2:-17-i%2*2);h.rotation.y=side==='blue'?0:Math.PI;scene.add(h);horses.push({h,legs,rider,phase:i*.7,side,baseZ:h.position.z})}
-  for(let i=0;i<8;i++)makeHorse('blue',i);for(let i=0;i<6;i++)makeHorse('red',i);
+  for(let i=0;i<8;i++)makeHorse('blue',i);for(let i=0;i<6;i++)makeHorse('red',i);report(82,'Adding cavalry and siege engines…');
   // Arrow volleys: physical arrows fly in arcs from the archer ranks.
   const arrows=[];function volley(){for(let i=0;i<18;i++){const a=new THREE.Group();const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.15,5),mats.wood);shaft.rotation.x=Math.PI/2;a.add(shaft);const tip=new THREE.Mesh(new THREE.ConeGeometry(.07,.2,5),mats.steel);tip.rotation.x=Math.PI/2;tip.position.z=-.62;a.add(tip);a.position.set(THREE.MathUtils.randFloat(-8,8),8+Math.random()*3,12);scene.add(a);arrows.push({a,t:Math.random()*.35,from:a.position.clone(),to:new THREE.Vector3(THREE.MathUtils.randFloat(-15,15),.4,-24+Math.random()*5)})}}
   // Particles, smoke and flaming siege ammunition.
@@ -62,6 +72,7 @@ export async function mountBattlefield(host, opts={}) {
   let elapsed=0,raf=0,disposed=false,paused=false,cinematic=false,drag=false,orbit=0,tilt=.34,lastX=0,lastY=0,fired=false,impactDone=false,arrowTimer=0;const clock=new THREE.Clock();
   const ro=new ResizeObserver(()=>{if(!host.isConnected)return;camera.aspect=host.clientWidth/Math.max(1,host.clientHeight);camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight)});ro.observe(host);
   const pointerDown=e=>{drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId)};const pointerMove=e=>{if(!drag)return;orbit+=(e.clientX-lastX)*.006;tilt=THREE.MathUtils.clamp(tilt+(e.clientY-lastY)*.003,-.05,.95);lastX=e.clientX;lastY=e.clientY};const pointerUp=()=>drag=false;renderer.domElement.addEventListener('pointerdown',pointerDown);window.addEventListener('pointermove',pointerMove);window.addEventListener('pointerup',pointerUp);
+  report(94,'Rendering the battlefield…');
   function animate(){if(disposed)return;raf=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(!paused){elapsed+=dt;const assault=cinematic?Math.min(1,Math.max(0,(elapsed-1)/6)):0;
     for(const u of units){if(!u.alive)continue;const dir=u.side==='blue'?-1:1;const advance=cinematic?assault*13:0;u.g.position.z=u.baseZ+dir*advance+Math.sin(elapsed*3+u.phase)*.1;const ud=u.g.userData;const stride=Math.sin(elapsed*8+u.phase)*(.18+assault*.28);ud.legL.rotation.x=stride;ud.legR.rotation.x=-stride;ud.armL.rotation.x=-stride*.7;ud.armR.rotation.x=stride*.7-(cinematic&&assault>.8?.7:0);ud.sword.rotation.z=-.3+Math.sin(elapsed*5+u.phase)*.12;u.g.position.y=Math.abs(Math.sin(elapsed*8+u.phase))*.045;if(cinematic&&assault>.92&&!u.fallen&&Math.sin(elapsed*2.4+u.phase)> .994){u.fallen=true;u.g.rotation.z=(u.side==='blue'?.9:-.9);u.g.position.y=.05}}
     for(const c of horses){const move=Math.sin(elapsed*10+c.phase);c.h.position.z=c.baseZ+(cinematic?assault*(c.side==='blue'?-16:10):0);c.h.position.y=Math.abs(move)*.12;for(let j=0;j<4;j++)c.legs[j].rotation.x=Math.sin(elapsed*10+c.phase+(j%2)*Math.PI)*.55;c.rider.userData.armR.rotation.x=-.5+Math.sin(elapsed*4+c.phase)*.2}
@@ -72,6 +83,6 @@ export async function mountBattlefield(host, opts={}) {
     for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt*.72;p.mesh.position.addScaledVector(p.v,dt);p.v.y-=dt*2.2;p.mesh.scale.setScalar(Math.max(.01,p.life));p.mesh.material.opacity=Math.max(0,p.life);if(p.life<=0){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();particles.splice(i,1)}}
     for(let i=fireballs.length-1;i>=0;i--){const f=fireballs[i];f.t+=dt;const t=Math.min(1,f.t/2.25);f.ball.position.set(-8+8*t,17-12*t+Math.sin(t*Math.PI)*10,-38-7*t);if(t>=1){burst(f.ball.position.clone(),0xffa13a,55,1.8);scene.remove(f.ball);fireballs.splice(i,1)}}
   }
-  const radius=cinematic?59:63,cx=Math.sin(orbit+elapsed*.018)*radius,cz=Math.cos(orbit+elapsed*.018)*radius;camera.position.lerp(new THREE.Vector3(cx,24+tilt*13,cz+(cinematic?3:0)),.026);camera.lookAt(cinematic?Math.sin(elapsed*.13)*4:0,2,-8);renderer.render(scene,camera)}animate();
+  const radius=cinematic?59:63,cx=Math.sin(orbit+elapsed*.018)*radius,cz=Math.cos(orbit+elapsed*.018)*radius;camera.position.lerp(new THREE.Vector3(cx,24+tilt*13,cz+(cinematic?3:0)),.026);camera.lookAt(cinematic?Math.sin(elapsed*.13)*4:0,2,-8);renderer.render(scene,camera)}animate();report(100,'Battlefield ready');
   return {play(){cinematic=true;elapsed=0;fired=false;impactDone=false;},pause(){paused=!paused;return paused},dispose(){disposed=true;cancelAnimationFrame(raf);ro.disconnect();renderer.domElement.removeEventListener('pointerdown',pointerDown);window.removeEventListener('pointermove',pointerMove);window.removeEventListener('pointerup',pointerUp);renderer.dispose();scene.traverse(o=>{o.geometry?.dispose?.();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});host.innerHTML=''}};
 }
