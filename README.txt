@@ -1,20 +1,17 @@
-EMPIRE OF THE LAST DAWN
+EMPIRE OF THE LAST DAWN — INSTALLABLE PWA EDITION
 
-QUICK START
-1. Extract the ZIP archive.
-2. Keep index.html and the assets folder together.
-3. Upload the extracted folder to a static web host (for example, Vercel) and open the resulting HTTPS website.
+FILES INCLUDED
+- index.html          Full 3D strategy game with PWA meta tags & SW registration
+- manifest.json       Web App Manifest for standalone mobile/desktop install
+- sw.js               Offline-first Service Worker (caches app + all unit artwork)
+- icons/              192x192 & 512x512 royal crown app icons
+- assets/units/       7 photorealistic Age of Empires-style character & horse portraits:
+                        hero_ally.jpg, hero_enemy.jpg, unit_inf.jpg, unit_spear.jpg,
+                        unit_arch.jpg, unit_cav.jpg, unit_enemy_cav.jpg
 
-IMPORTANT FOR IPHONE / IPAD
-The iOS Files preview is not a reliable way to run a web game. Do not open index.html inside the ZIP preview. Extract the archive and host the folder on HTTPS, then open its website in Safari.
-
-BATTLEFIELD
-The 3D battlefield loads Three.js from jsDelivr, with an unpkg fallback, and requires an internet connection. A staged loading bar now reports engine connection, graphics startup, army construction and rendering. If 3D startup fails or takes too long, the battle screen offers a playable tactical fallback instead of remaining stuck.
-
-FEATURES
-- Kingdom management, upgrades, recruitment and campaign progression.
-- Procedural 3D battlefield with articulated infantry, cavalry, archers, siege engines, combat effects and orbitable camera.
-- Local campaign save in the browser.
-
-NOT YET ENABLED
-Premium payments and live cross-device multiplayer are demonstration interfaces only. They require production payment and multiplayer services.
+HOW TO INSTALL AS AN APP (PWA)
+1. Upload the extracted folder to any HTTPS static host (Vercel, Netlify, Cloudflare Pages, or GitHub Pages).
+2. Open the live HTTPS URL in Safari (iPhone/iPad) or Chrome (Android/Desktop).
+3. On iPhone/iPad: Share -> Add to Home Screen.
+4. On Android/Desktop: Tap "Install App" in the browser bar.
+5. After the first load, sw.js caches all assets and portraits for offline play.
