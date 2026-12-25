@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101713"><meta name="description" content="Empire of the Last Dawn — build a kingdom, command armies and shape the fate of seven realms.">
+<title>Empire of the Last Dawn</title><link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="grain"></div>
+<header class="topbar">
+  <button class="brand" data-tab="realm"><span class="crest">♛</span><span><b>EMPIRE OF THE LAST DAWN</b><small>THE SEVEN REALMS · SEASON I</small></span></button>
+  <nav id="nav"><button class="nav active" data-tab="realm">⌂ <span>Realm</span></button><button class="nav" data-tab="campaign">⚔ <span>Campaign</span></button><button class="nav" data-tab="alliance">♧ <span>Alliance</span></button><button class="nav" data-tab="codex">✧ <span>Codex</span></button></nav>
+  <button class="profile" id="profileBtn">A <small>COMMANDER</small></button>
+</header>
+<main>
+<section class="hero">
+  <div class="hero-bg"></div><div class="hero-shade"></div>
+  <div class="hero-copy"><div class="eyebrow"><i></i> THE WESTERN REALM <i></i></div>
+    <h1>When the world<br><em>falls to shadow,</em><br>build the dawn.</h1>
+    <p>The Seven Kingdoms are divided. Your legacy begins beyond the Crown Road.</p>
+    <div class="hero-actions"><button class="gold-btn" data-tab="campaign">CONTINUE CAMPAIGN <b>↗</b></button><button class="ghost-btn" id="chooseBanner">CHOOSE YOUR BANNER</button></div>
+  </div>
+  <div class="hero-label">01 / 07 <i></i> THE SUNSPIRE CITADEL <small>THE LAST HOLD OF AURELIA</small></div>
+  <div class="hero-score"><span>COMMAND<strong id="powerTop">54 <small>PWR</small></strong></span><span>CHAPTER<strong id="chapterTop">01 <small>/ 05</small></strong></span><span>VICTORIES<strong id="winsTop">00</strong></span></div>
+</section>
+<section class="resources">
+  <div class="realm-name"><span class="realm-glyph" id="realmGlyph">✦</span><span><b id="realmName">AURELIA</b><small id="realmTitle">THE DAWN CROWN</small></span></div>
+  <div class="resource-list"><div>◉ <span>GOLD<b id="gold">1,250</b></span></div><div>❖ <span>GRAIN<b id="grain">840</b></span></div><div>⬡ <span>STONE<b id="stone">620</b></span></div><div>♛ <span>CROWN SEALS<b id="seals">3</b></span></div></div>
+  <button class="acquire" id="premiumBtn">＋ ACQUIRE</button>
+</section>
+<div class="content" id="view"></div>
+</main>
+<footer><span>♛ &nbsp; EMPIRE OF THE LAST DAWN</span><span>THE AGE OF THE SEVEN · SEASON I</span><button id="resetBtn">RESET LOCAL SAVE</button></footer>
+<div class="toast" id="toast"></div>
+<div class="modal-wrap hidden" id="modalWrap"><section class="modal" id="modal"></section></div>
+<script src="assets/game.js"></script>
+</body></html>
