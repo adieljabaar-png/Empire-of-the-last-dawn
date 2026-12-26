@@ -187,8 +187,10 @@ button{cursor:pointer}
 .st-pill.breached .st-bar i{background:#f2a84b}
 
 @media(max-width:740px){
-  .siege-tracker{top:108px;padding:4px 6px;gap:4px}
+  .siege-tracker{top:108px;left:12px;right:12px;transform:none;max-width:none;justify-content:flex-start;padding:4px 6px;gap:4px}
   .st-bar{display:none}
+  .drawer-toggle{top:144px;left:12px}
+  .right-hud{top:144px;right:10px}
   .scene-bar{bottom:116px;padding:4px 5px}
   .sc-btn{padding:4px 7px;font-size:7px}
 }
@@ -2604,32 +2606,34 @@ function normalizeGLBScene(gltfScene, targetHeight, yawOffset){
 
 function buildGLBUnitMesh(key, side, kind){
   const entry = glbCache[key];
-  if(!entry) return null;
+  if(!entry || !entry.scene) return null;
   const isAlly = side === 'ally';
   const root = new THREE.Group();
   const clone = entry.scene.clone(true);
   // Subtle faction tint so Allies (cool/gold) and Enemies (crimson/charcoal) read clearly
-  const tint = new THREE.Color(isAlly ? 0xd9ecff : 0xffaaa0);
+  const tint = new THREE.Color(isAlly ? 0xe4f1ff : 0xff9f94);
   clone.traverse(n => {
     if(n.isMesh && n.material){
       const m = n.material.clone();
       if(m.color) m.color.multiply(tint);
-      if(m.roughness !== undefined) m.roughness = Math.min(0.85, Math.max(0.28, m.roughness));
+      if(m.roughness !== undefined) m.roughness = Math.min(0.82, Math.max(0.28, m.roughness));
+      m.side = THREE.DoubleSide;
       n.material = m;
       n.castShadow = true;
       n.receiveShadow = true;
+      n.frustumCulled = false;
     }
   });
   root.add(clone);
 
   // Clean faction team disc underneath feet for instant tactical readability
-  const discR = kind === 'cav' ? 0.92 : (kind === 'hero' ? 0.85 : 0.56);
+  const discR = kind === 'cav' ? 0.96 : (kind === 'hero' ? 0.88 : 0.58);
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(discR * 0.72, discR, 20),
-    new THREE.MeshBasicMaterial({ color: isAlly ? 0x4ea8e8 : 0xe05a4f, side:THREE.DoubleSide, transparent:true, opacity:0.78 })
+    new THREE.MeshBasicMaterial({ color: isAlly ? 0x4ea8e8 : 0xe05a4f, side:THREE.DoubleSide, transparent:true, opacity:0.84 })
   );
   ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.05;
+  ring.position.y = 0.06;
   root.add(ring);
 
   if(kind === 'hero'){
@@ -2646,27 +2650,28 @@ function buildGLBUnitMesh(key, side, kind){
 }
 
 function spawnWildlife(){
-  // Clear old wildlife
   for(const w of wildlife) scene.remove(w.root);
   wildlife.length = 0;
-  if(!THREE.SkeletonUtils) return;
+
+  // Use exact verified Quaternius armature scales (avoids r128 SkinnedMesh Box3 bug!)
+  const EXACT_SCALE = { horse: 0.46, stag: 0.56, wolf: 0.52 };
 
   const spawns = [
     // Visible foreground wild horses grazing & trotting right beside the bridge & camp
-    { key:'horse', x:-14, z: 11, r: 9,  spd:3.4, mode:'walk' },
-    { key:'horse', x: 15, z: 12, r: 9,  spd:3.8, mode:'gallop' },
-    { key:'horse', x:-18, z: 27, r: 12, spd:3.2, mode:'eating' },
+    { key:'horse', x:-12, z: 10, r: 9,  spd:3.4, mode:'walk' },
+    { key:'horse', x: 13, z: 11, r: 9,  spd:3.8, mode:'gallop' },
+    { key:'horse', x:-18, z: 27, r: 12, spd:0,   mode:'eating' },
     { key:'horse', x: 20, z: 28, r: 12, spd:3.8, mode:'walk' },
     // Visible woodland stags flanking the river pass & outer meadows
-    { key:'stag',  x:-16, z: -9, r: 11, spd:3.4, mode:'walk' },
-    { key:'stag',  x: 16, z: -8, r: 11, spd:0,   mode:'eating' },
-    { key:'stag',  x:-30, z:-18, r: 16, spd:5.4, mode:'gallop' },
-    { key:'stag',  x: 32, z:-16, r: 16, spd:3.5, mode:'walk' },
-    // Visible wolf packs prowling the flanks right outside castle view & highlands
-    { key:'wolf',  x: 19, z: -2, r: 10, spd:4.8, mode:'gallop' },
-    { key:'wolf',  x: 22, z: -5, r: 10, spd:4.2, mode:'walk' },
-    { key:'wolf',  x:-21, z: -3, r: 10, spd:4.9, mode:'gallop' },
-    { key:'wolf',  x:-24, z: -7, r: 10, spd:4.2, mode:'walk' },
+    { key:'stag',  x:-15, z: -8, r: 11, spd:3.4, mode:'walk' },
+    { key:'stag',  x: 15, z: -7, r: 11, spd:0,   mode:'eating' },
+    { key:'stag',  x:-28, z:-18, r: 16, spd:5.4, mode:'gallop' },
+    { key:'stag',  x: 30, z:-16, r: 16, spd:3.5, mode:'walk' },
+    // Visible wolf packs prowling the flanks right beside the road & highlands
+    { key:'wolf',  x: 16, z:  2, r: 10, spd:4.8, mode:'gallop' },
+    { key:'wolf',  x: 19, z: -2, r: 10, spd:4.2, mode:'walk' },
+    { key:'wolf',  x:-17, z:  1, r: 10, spd:4.9, mode:'gallop' },
+    { key:'wolf',  x:-20, z: -3, r: 10, spd:4.2, mode:'walk' },
     { key:'wolf',  x: 52, z:-16, r: 16, spd:5.4, mode:'gallop' },
     { key:'wolf',  x:-52, z:-18, r: 16, spd:4.8, mode:'walk' }
   ];
@@ -2675,19 +2680,25 @@ function spawnWildlife(){
     const entry = glbCache[cfg.key];
     if(!entry || !entry.rawScene) return;
     const holder = new THREE.Group();
-    const cloned = THREE.SkeletonUtils.clone(entry.rawScene);
-    const targetH = cfg.key === 'horse' ? 2.25 : (cfg.key === 'stag' ? 2.55 : 1.38);
-    // Normalize scale & ground position
-    cloned.traverse(n => { if(n.isMesh){ n.castShadow = true; n.receiveShadow = true; } });
+    const cloned = (THREE.SkeletonUtils && THREE.SkeletonUtils.clone)
+      ? THREE.SkeletonUtils.clone(entry.rawScene)
+      : entry.rawScene.clone(true);
+
+    const sc = EXACT_SCALE[cfg.key] || 0.5;
+    cloned.scale.set(sc, sc, sc);
+    cloned.traverse(n => {
+      if(n.isMesh){
+        n.castShadow = true;
+        n.receiveShadow = true;
+        n.frustumCulled = false; // Critical for r128 animated SkinnedMesh visibility!
+        if(n.material){
+          const m = n.material.clone();
+          m.side = THREE.DoubleSide;
+          n.material = m;
+        }
+      }
+    });
     holder.add(cloned);
-    holder.updateMatrixWorld(true);
-    const b = new THREE.Box3().setFromObject(holder);
-    const sz = new THREE.Vector3(); b.getSize(sz);
-    const sc = targetH / Math.max(0.001, sz.y);
-    cloned.scale.multiplyScalar(sc);
-    holder.updateMatrixWorld(true);
-    const b2 = new THREE.Box3().setFromObject(holder);
-    cloned.position.y -= b2.min.y;
 
     const mixer = new THREE.AnimationMixer(cloned);
     const clipName = cfg.mode === 'gallop' ? 'Gallop' : (cfg.mode === 'eating' ? 'Eating' : 'Walk');
@@ -2699,8 +2710,7 @@ function spawnWildlife(){
     }
 
     const ang = Math.random() * Math.PI * 2;
-    const px = cfg.x, pz = cfg.z;
-    holder.position.set(px, terrainHeight(px, pz), pz);
+    holder.position.set(cfg.x, terrainHeight(cfg.x, cfg.z), cfg.z);
     holder.rotation.y = ang;
     scene.add(holder);
 
@@ -2739,7 +2749,6 @@ function updateWildlife(dt){
     w.root.position.x = nx;
     w.root.position.z = nz;
     w.root.position.y = terrainHeight(nx, nz);
-    // Smooth facing
     let diff = w.angle - w.root.rotation.y;
     while(diff > Math.PI) diff -= Math.PI * 2;
     while(diff < -Math.PI) diff += Math.PI * 2;
@@ -2748,41 +2757,58 @@ function updateWildlife(dt){
 }
 
 function loadAllUploadedGLBs(){
-  if(!THREE.GLTFLoader){ toast('GLTFLoader unavailable (offline/blocked CDN) — using fallback 3D rigs.'); return; }
+  if(!THREE.GLTFLoader){
+    console.warn('GLTFLoader missing from Three.js global');
+    toast('3D model loader blocked — check internet or reload page.');
+    return;
+  }
   const loader = new THREE.GLTFLoader();
   const defs = [
     { key:'knight', height:2.18, yaw:0, anim:false },
     { key:'arch',   height:2.08, yaw:0, anim:false },
     { key:'cav',    height:2.75, yaw:0, anim:false },
-    { key:'horse',  height:2.15, yaw:0, anim:true  },
-    { key:'stag',   height:2.35, yaw:0, anim:true  },
-    { key:'wolf',   height:1.05, yaw:0, anim:true  }
+    { key:'horse',  height:2.25, yaw:0, anim:true  },
+    { key:'stag',   height:2.55, yaw:0, anim:true  },
+    { key:'wolf',   height:1.38, yaw:0, anim:true  }
   ];
-  let done = 0;
+  let okCount = 0;
+  let errCount = 0;
+
   defs.forEach(d => {
     try{
+      if(!GLB_DATA[d.key]){ errCount++; return; }
       const buf = b64ToArrayBuffer(GLB_DATA[d.key]);
       loader.parse(buf, '', gltf => {
         if(d.anim){
           glbCache[d.key] = { rawScene: gltf.scene, animations: gltf.animations || [] };
+          glbModelsLoaded = true;
+          spawnWildlife();
         } else {
           glbCache[d.key] = { scene: normalizeGLBScene(gltf.scene, d.height, d.yaw) };
+          glbModelsLoaded = true;
+          // Immediately swap in newly loaded GLB unit models even if others are still parsing!
+          if(battleState === 'prep' && !pvp.active){
+            buildArmies();
+          }
         }
-        glbModelsLoaded = true;
-        done++;
-        if(d.anim){
-          spawnWildlife();
+        okCount++;
+        if(okCount + errCount === defs.length){
+          if(okCount > 0){
+            toast(`Loaded ${okCount}/6 custom 3D models (Knights, Archers, Cavalry, Horses, Stags, Wolves)!`);
+          } else {
+            toast('Could not parse uploaded GLB models in this browser.');
+          }
         }
-        if(done === defs.length){
-          spawnWildlife();
-          if(battleState === 'prep' && !pvp.active) buildArmies();
-          toast('All 6 uploaded 3D models live: Knights, Archers, Cavalry, Horses, Stags & Wolves!');
+      }, err => {
+        errCount++;
+        console.error('GLB parse failed:', d.key, err);
+        if(okCount + errCount === defs.length && errCount > 0){
+          toast(`3D models loaded: ${okCount}/${defs.length} (${d.key} failed).`);
         }
-      }, () => {
-        done++;
       });
-    }catch(_){
-      done++;
+    }catch(e){
+      errCount++;
+      console.error('GLB decode error:', d.key, e);
     }
   });
 }
@@ -2840,6 +2866,7 @@ function spawnUnit(side, kind, x, z){
   const isAlly = side === 'ally';
   const realm = getRealm();
   const glbKey = kind === 'cav' ? 'cav' : (kind === 'arch' ? 'arch' : 'knight');
+  // Fallback chain: if arch isn't ready yet, still prefer knight GLB over cylinder mannequin!
   const built = (glbModelsLoaded && glbCache[glbKey] ? buildGLBUnitMesh(glbKey, side, kind) : null)
     || (kind === 'cav' ? buildCavalryRig(side) : buildHumanoidRig(side, kind));
   // Grounded Contact Shadow Disc

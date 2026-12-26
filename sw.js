@@ -1,5 +1,5 @@
 /* Empire of the Last Dawn — Offline PWA Service Worker (v2) */
-const CACHE_NAME = 'last-dawn-pwa-v2';
+const CACHE_NAME = 'last-dawn-pwa-v3';
 
 const CORE_ASSETS = [
   './',
